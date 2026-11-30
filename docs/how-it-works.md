@@ -66,6 +66,7 @@ can't clear what it showed: when a side ends, the song stays until the next one 
 | ACRCloud's 3003 (quota used up) | Holds every source back for an hour. |
 | ACRCloud's 3001 or 3014 (key or signature refused) | Logs an error and stops recognising, for all sources, until the settings change. |
 | Network errors, server errors, an answer that isn't JSON | Tries that source again a minute later. |
+| Anything else that goes wrong in an attempt | Logs a warning with the traceback, and tries that source again a minute later. |
 
 No request is retried: by the time a retry could go out, its sample is stale.
 
