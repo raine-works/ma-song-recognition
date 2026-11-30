@@ -74,7 +74,7 @@ def test_texts_are_valid() -> None:
 
 def test_icon_only_draws() -> None:
     """The icon is a small SVG without scripts, event handlers or references out of the file."""
-    # a first check; the catalog checks the icon in full, see the README
+    # a first check; the catalog checks the icon in full, see docs/development.md
     path = PROVIDER / "icon.svg"
     if not path.exists():
         pytest.skip("the provider has no icon.svg")
