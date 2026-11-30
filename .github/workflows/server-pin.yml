@@ -1,9 +1,11 @@
 name: Server pin
 
 # Moves the server the provider is developed against to a newer release of the server, with
-# scripts/server_pin.py, and pushes that to the default branch once the type check and the tests
-# pass on it. The server starts it in the template after each nightly and beta; start it by hand
-# under Actions. A move that fails its checks opens an issue, which the next move closes.
+# scripts/server_pin.py, and opens a pull request with the move once the type check and the tests
+# pass on it: master changes only through a pull request. The pull request is opened as the
+# docs-sync app, as one opened with the workflow's own token would start none of its checks. The
+# server starts this workflow after each nightly and beta; start it by hand under Actions. A move
+# that fails its checks opens an issue, which the next move closes.
 
 on:
   repository_dispatch:
@@ -84,17 +86,18 @@ jobs:
           uv run mypy
           uv run pytest
 
-  push:
-    name: Push the move
+  pull-request:
+    name: Open the move as a pull request
     needs: check
     if: needs.check.outputs.move == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # the branch and the pull request are made with the docs-sync app's token, not this one
     permissions:
-      contents: write
+      contents: read
       issues: write
     steps:
-      # the commit that was checked; a branch that moved meanwhile refuses the push
+      # the commit that was checked: the pull request is against master as it was then
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.check.outputs.sha }}
@@ -116,24 +119,42 @@ jobs:
             echo "::error::The move changes more than pyproject.toml and uv.lock"
             exit 1
           fi
-      - name: Push the move
-        env:
-          BRANCH: ${{ github.event.repository.default_branch }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Develop against server $VERSION"
-          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:$BRANCH"
+      - name: Use the docs-sync app
+        id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.DOCS_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_SYNC_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      # one branch for every move: a newer release replaces a pull request that still waits
+      - name: Open the pull request
+        id: pr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ steps.app.outputs.token }}
+          branch: chore/server-pin
+          base: ${{ github.event.repository.default_branch }}
+          add-paths: |
+            pyproject.toml
+            uv.lock
+          commit-message: Develop against server ${{ env.VERSION }}
+          title: Develop against server ${{ env.VERSION }}
+          body: >-
+            Moves the server the provider is developed against to ${{ env.VERSION }}, with
+            `scripts/server_pin.py` and `uv lock`. The type check and the tests passed on it in
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}.
+          delete-branch: true
       - name: Close the issue of a failed move
         env:
           GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ steps.pr.outputs.pull-request-url }}
         run: |
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --app github-actions \
             --json number,title --jq '[.[] | select(.title == env.ISSUE_TITLE)][0].number // empty')
           if [ -n "$number" ]; then
             gh issue close "$number" --repo "$GITHUB_REPOSITORY" \
-              --comment "Server $VERSION passes; the pin moved to it."
+              --comment "Server $VERSION passes; $PULL_REQUEST moves the pin to it."
           fi
 
   report:
