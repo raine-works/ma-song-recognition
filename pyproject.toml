@@ -31,6 +31,8 @@ sendspin = [
 [tool.uv]
 # the provider is loaded by the server from its folder, never installed as a package
 package = false
+# the uv of the dev container; setup-uv in CI installs this version too
+required-version = "==0.13.8"
 
 [[tool.uv.index]]
 explicit = true
