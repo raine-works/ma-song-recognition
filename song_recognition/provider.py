@@ -269,6 +269,12 @@ class SongRecognitionProvider(AudioAnalysisProvider):
         except MusicAssistantError as err:
             self.logger.debug("Recognition with %s failed: %s", self._service.name, err)
             session.schedule.on_failure()
+        except Exception:
+            # whatever fails, the source must get its next attempt
+            self.logger.warning(
+                "Recognition with %s failed unexpectedly", self._service.name, exc_info=True
+            )
+            session.schedule.on_failure()
         else:
             if recognition is None:
                 self.logger.debug("%s found no song in the sample", self._service.name)

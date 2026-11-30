@@ -259,7 +259,9 @@ def parse_shazam_answer(answer: dict[str, Any]) -> Recognition | None:
     :param answer: The JSON answer of Shazam's recognition endpoint.
     """
     track = answer.get("track")
-    matches = answer.get("matches") or []
+    matches = answer.get("matches")
+    if not isinstance(matches, list):
+        matches = []
     if not isinstance(track, dict) or not matches or not track.get("title"):
         return None
     album: str | None = None
@@ -294,7 +296,10 @@ def parse_acrcloud_answer(answer: dict[str, Any]) -> Recognition | None:
     :raises RateLimited: When the project is over its quota or its requests per second.
     :raises ResourceTemporarilyUnavailable: For any other error ACRCloud reports.
     """
-    status = answer.get("status") or {}
+    status = answer.get("status")
+    if not isinstance(status, dict):
+        msg = "ACRCloud answered without a status"
+        raise ResourceTemporarilyUnavailable(msg)
     code = status.get("code")
     message = str(status.get("msg") or "unknown error")
     if code == ACRCLOUD_NO_RESULT:
@@ -311,7 +316,10 @@ def parse_acrcloud_answer(answer: dict[str, Any]) -> Recognition | None:
     if code != 0:
         msg = f"ACRCloud error {code}: {message}"
         raise ResourceTemporarilyUnavailable(msg)
-    music = (answer.get("metadata") or {}).get("music") or []
+    metadata = answer.get("metadata")
+    music = metadata.get("music") if isinstance(metadata, dict) else None
+    if not isinstance(music, list):
+        music = []
     if not music or not isinstance(music[0], dict) or not music[0].get("title"):
         return None
     song = music[0]

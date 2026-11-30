@@ -205,6 +205,20 @@ async def test_source_with_own_metadata_stops_recognition(
     assert len(service.samples) == 1
 
 
+async def test_unexpected_error_keeps_recognising(
+    mass: MusicAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An attempt that fails in an unexpected way is tried again, and a later one still reports."""
+    provider = await _provider(mass)
+    service = _FakeService(RuntimeError("boom"), Recognition(title="Song"))
+    provider._service = service  # noqa: SLF001
+    reports = _record_reports(provider, monkeypatch)
+    assert await provider.start_analysis("s1", _streamdetails(), AUDIO_FORMAT)
+    await _feed(provider, "s1", SAMPLE_SECONDS + 70)
+    assert len(service.samples) == 2
+    assert [report.title for report in reports] == ["Song"]
+
+
 async def test_rate_limit_holds_every_source_back(
     mass: MusicAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:

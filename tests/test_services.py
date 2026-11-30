@@ -141,6 +141,7 @@ def test_parse_shazam_match() -> None:
         {"matches": [{"offset": 1}]},
         {"matches": [], "track": SHAZAM_ANSWER["track"]},
         {"matches": [{"offset": 1}], "track": {"key": "1"}},
+        {"matches": {"offset": 1}, "track": SHAZAM_ANSWER["track"]},
     ],
 )
 def test_parse_shazam_no_match(answer: dict[str, Any]) -> None:
@@ -170,9 +171,18 @@ def test_parse_acrcloud_match() -> None:
 
 
 def test_parse_acrcloud_no_result() -> None:
-    """Code 1001 is no match, as is a success without music."""
+    """Code 1001 is no match, as is a success without music, or with music that isn't a list."""
     assert parse_acrcloud_answer({"status": {"code": 1001, "msg": "No result"}}) is None
     assert parse_acrcloud_answer({"status": {"code": 0}, "metadata": {"music": []}}) is None
+    assert parse_acrcloud_answer({"status": {"code": 0}, "metadata": "none"}) is None
+    assert parse_acrcloud_answer({"status": {"code": 0}, "metadata": {"music": {}}}) is None
+
+
+@pytest.mark.parametrize("answer", [{}, {"status": "error"}, {"status": None}])
+def test_parse_acrcloud_without_status(answer: dict[str, Any]) -> None:
+    """An answer without a status object is a failed request, to be tried again later."""
+    with pytest.raises(ResourceTemporarilyUnavailable):
+        parse_acrcloud_answer(answer)
 
 
 @pytest.mark.parametrize(
