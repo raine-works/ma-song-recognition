@@ -1,23 +1,66 @@
+<p align="center"><img src="assets/logo.png" alt="Song Recognition" width="128" /></p>
+
 # Song Recognition for Music Assistant
 
-A community provider for [Music Assistant](https://music-assistant.io) that is to recognise songs.
-An administrator of a Music Assistant server will install it from the
-[community catalog](https://github.com/music-assistant/community-catalog).
+A [Music Assistant](https://music-assistant.io) community provider that names the song playing on a live input with
+no metadata of its own, such as a turntable, and shows its **title, artist, album and cover art** on every player that
+plays the input. From [raine-works](https://github.com/raine-works).
 
-The repository is at its start: it still holds `example_music`, the music source of the community
-provider template it began from, which plays a few test tones without an account or network, with
-its tests, a development container and CI.
+Every so often it sends a 10-second sample of the input to **Shazam** (free, no account) or your own **ACRCloud**
+project, and shows the song they name. It pairs with the
+[ESP32-A1S Sendspin source](https://github.com/raine-works/sendspin-a1s-source), which streams a turntable into Music
+Assistant.
 
-## Getting started
+[![Music Assistant](https://img.shields.io/badge/Music_Assistant-Community_Provider-F2A900.svg?style=for-the-badge)](https://github.com/music-assistant/community-catalog)
+[![License](https://img.shields.io/badge/License-Apache%202.0-lightgrey.svg?style=for-the-badge)](LICENSE)
 
-Open the repository in VS Code with the Dev Containers extension and choose **Reopen in Container**,
-then run `scripts/run.sh` and open <http://localhost:8095>. `uv run pytest` runs the tests.
+[![CI](https://github.com/raine-works/ma-song-recognition/actions/workflows/ci.yml/badge.svg)](https://github.com/raine-works/ma-song-recognition/actions/workflows/ci.yml)
+
+<a href="https://buymeacoffee.com/raineworks"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee" /></a>
+
+> This project is not affiliated with, authorized, or endorsed by the Music Assistant project, the Open Home
+> Foundation, Shazam, Apple or ACRCloud. Shazam is used through the unofficial API of its app, which can change or
+> stop at any time and may be against Shazam's terms: whether you use it is your decision. Their names are used here
+> to say what the provider works with.
+
+## Features
+
+- **Names what's playing** on a turntable, a line-in or any other live input that allows audio analysis, about 10
+  seconds into each song.
+- **Title, artist, album, cover art and elapsed time** on every Music Assistant player of the input.
+- **Follows the record:** checks again just after a song should end, and 10 seconds into the next track after the gap
+  between them.
+- **Shazam or ACRCloud:** Shazam needs nothing; ACRCloud is an official service with a project of your own.
+- **Private by design:** only a 10-second sample goes out (for Shazam, only its fingerprint), only to the service you
+  chose, and nothing is stored. A source with metadata of its own is never touched.
+- **A good client:** one request every 10 seconds at most, and it waits whenever a service asks it to.
+
+## Installation
+
+1. As a Music Assistant administrator, enable the community catalog in the Marketplace and install
+   **Song Recognition** from it.
+2. Add the provider. Shazam needs nothing more; for ACRCloud, enter your project's host, access key and access
+   secret.
+3. Play your turntable's source. About 10 seconds into a song, its title shows on the player.
+
+Details, and which sources it follows: [docs/setup.md](docs/setup.md).
 
 ## Documentation
 
-The [documentation](docs/README.md) covers installing and using the provider, how it works, and
-development: setting up, running, testing, the server version and releasing.
+| Guide | |
+| :--- | :--- |
+| [Setup](docs/setup.md) | Installing, choosing Shazam or ACRCloud, which sources it follows |
+| [How it works](docs/how-it-works.md) | When it sends a sample, what it shows, what it sends where, and why |
+| [Troubleshooting](docs/troubleshooting.md) | Nothing shows, the wrong song shows, rate limits, refused credentials |
+| [Development](docs/development.md) | Running, testing and releasing |
 
-## Licence
+## ☕ Support
 
-Apache-2.0, like Music Assistant.
+If you find this project helpful, consider buying me a coffee to support continued
+maintenance and development:
+
+<a href="https://buymeacoffee.com/raineworks"><img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee" /></a>
+
+## License
+
+[Apache 2.0](LICENSE), like Music Assistant.

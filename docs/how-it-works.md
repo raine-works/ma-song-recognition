@@ -1,35 +1,93 @@
 # How it works
 
-A community provider is a folder the Music Assistant server loads into its own process. It is
-never installed as a package: the server reads its `manifest.json`, installs the requirements
-listed there next to its own packages and imports the folder.
+## Where it sits
 
-## The parts
+Song Recognition is an **audio analysis provider**. When a player starts a live source that allows audio analysis,
+Music Assistant starts an analysis session for it and hands the provider one second of the source's PCM audio at a
+time, in real time, without waiting for it. The provider reports what it recognises with `report_stream_metadata()`,
+and Music Assistant shows that on every player of the source, until it's replaced or the source stops. Nothing of the
+session is stored: no result, no failure, no audio.
 
-| Path | What it is |
+```
+turntable → Sendspin source → Music Assistant ─┬─→ players (audio)
+                                               └─→ Song Recognition: 1 s blocks
+                                                     ├─ last 10 s, mono 16 kHz
+                                                     ├─ schedule: send now?
+                                                     └─ sample → Shazam / ACRCloud → title, artist, album, art
+```
+
+## Each second
+
+`process_pcm_chunk` returns at once, as Music Assistant drops audio for a provider that falls behind:
+
+1. The second is mixed to mono and resampled to 16 kHz (`audio.py`), and kept in a ring of the last 10 seconds.
+2. Its loudness decides whether it's quiet (below −48 dBFS).
+3. The schedule (`schedule.py`) says whether an attempt starts now. If it does, the last 10 seconds become a 16-bit
+   WAV file and go to the service in a task of its own (`services.py`).
+
+## When it sends a sample
+
+The schedule counts seconds of the source's audio, not wall time: a source that drops audio for a while doesn't spend
+requests on what it didn't hear.
+
+| When | Next attempt |
 | --- | --- |
-| `example_music/__init__.py` | The provider: its setup, its config entries and the music provider itself. |
-| `example_music/manifest.json` | Its type, domain, name, code owners and requirements ([all fields](https://github.com/music-assistant/server/blob/dev/DEVELOPMENT.md#%EF%B8%8F-manifest-file)). |
-| `example_music/strings.json` | Its texts in English: the name, the description and the labels of its settings. |
-| `example_music/translations/` | Its texts in other languages the server has, such as `nl.json`. |
-| `example_music/icon.svg` | Its icon. |
-| `tests/` | Checks of the files and a test that boots a real server with the provider loaded. |
-| `scripts/run.sh` | Starts a development server that loads the provider from this repository. |
-| `scripts/server_pin.py` | Moves the server version the provider is developed against. |
-| `scripts/rename.py` | The template's script to rename the provider's folder and domain. |
-| `.devcontainer/` | The development container: the server's base image with uv. |
+| The source starts | Once 10 seconds of sound have been heard. |
+| A gap: 2 or more quiet seconds in a row | 10 seconds into the sound that follows, as a gap on a record is usually the run-out between two tracks. A single quiet second is a quiet passage, not a gap. |
+| A song with a known length was recognised (ACRCloud) | 4 seconds after it should have ended. |
+| A song of unknown length was recognised (Shazam gives none) | A minute later, to notice the next song. |
+| Nothing was recognised | After 20, 40, 60 and then every 120 seconds, starting over after a match. |
+| The request failed | A minute later, or after the wait the service asked for if longer. |
 
-`provides` in the manifest is for discovery only, such as the filters of the Marketplace; what the
-provider does always comes from its code.
+Two attempts for one source are always at least 15 seconds apart, and only one runs at a time. Over all sources, the
+provider sends at most one request every 10 seconds: Shazam answers a quick burst with HTTP 429.
 
-## The rules it keeps to
+So a side of a record costs about one request per track with ACRCloud, plus one per gap it noticed, and about one a
+minute with Shazam.
 
-A provider runs inside the user's server, so it never blocks the event loop and never writes into
-its own folder. The
-[community catalog rules](https://github.com/music-assistant/.github/blob/main/COMMUNITY_CATALOG_RULES.md)
-say what a provider may do: what the service's own app does for the user's account, and no more.
-A provider that talks to a service is a good client of it: a throttler in front of its API, the
-cache for what repeats, no new requests while the service asks to wait, and no walking of the
-service's catalogue for one user action. The
-[developer guide of the server](https://github.com/music-assistant/server/blob/dev/DEVELOPMENT.md)
-explains the helpers that do this. `AGENTS.md` lists the same rules for this repository.
+## What it shows
+
+- **Title, artist and album**, as the service names them.
+- **Cover art**: Shazam's own. ACRCloud has none, so the provider looks the song up in the user's own music
+  providers once per song (`get_track_by_name`), and shows that track's cover and links to it.
+- **Elapsed time**: where the sample ended in the song, plus the time the request took. Shazam reports where the
+  sample starts in the song, so 10 seconds are added. ACRCloud reports where it ends.
+- **Duration**: ACRCloud's. Shazam gives none.
+
+A song recognised again is reported again, which corrects the elapsed time, but isn't looked up again. The provider
+can't clear what it showed: when a side ends, the song stays until the next one is recognised or the source stops
+(the Sendspin source stops after its silence timeout).
+
+## Rate limits and errors
+
+| What happens | What the provider does |
+| --- | --- |
+| HTTP 429, or ACRCloud's 3015 (requests per second) | Holds every source back for the wait the service asked for, or 5 minutes. |
+| ACRCloud's 3003 (quota used up) | Holds every source back for an hour. |
+| ACRCloud's 3001 or 3014 (key or signature refused) | Logs an error and stops recognising, for all sources, until the settings change. |
+| Network errors, server errors, an answer that isn't JSON | Tries that source again a minute later. |
+
+No request is retried: by the time a retry could go out, its sample is stale.
+
+## What it sends where
+
+- To the chosen service only: 10 seconds of the source's audio, mono at 16 kHz. For Shazam it's a fingerprint
+  computed from the audio, not the audio itself; ACRCloud gets the audio. Each request has the time and, for Shazam,
+  the server's time zone. No account, location or other data goes with it.
+- With ACRCloud, the title, artist and album of a recognised song go to a search of the user's own music providers,
+  as a search in Music Assistant would.
+- Nothing is written to disk.
+
+## Why it's built this way
+
+- **An audio analysis provider, not a plugin.** Music Assistant already hands live-source audio to analysis
+  providers and shows what they report on the source's players. A plugin would have to capture or relay the audio
+  itself.
+- **`shazamio-core`, not `shazamio`.** The fingerprint is the hard part, and `shazamio-core` (the Rust extension
+  `shazamio` uses) computes it without any dependencies. The request itself is a few lines, sent on the server's own
+  HTTP session with a short timeout. `shazamio` would bring pydantic and its own retrying HTTP client, with up to 20
+  retries.
+- **Counting audio seconds.** The audio is what's being recognised, so the schedule follows it.
+- **No confirmation of a new song.** Fingerprint matches are rarely wrong, and waiting for a second match would leave
+  the last song showing a minute into the next one. The skew filter `shazamio` offers isn't used either, as it rejects
+  a record played even slightly off speed.

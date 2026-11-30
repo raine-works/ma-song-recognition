@@ -1,10 +1,8 @@
-# Documentation
-
-The documentation of ma-song-recognition, a community provider for
-[Music Assistant](https://music-assistant.io).
+# Song Recognition documentation
 
 | Page | What it covers |
 | --- | --- |
-| [Installing and using](using.md) | Installing the provider from the community catalog and adding it to a server. |
-| [How it works](how-it-works.md) | How the parts of the repository fit, and the rules the provider keeps to. |
-| [Development](development.md) | Setting up, running, testing, the server version and releasing. |
+| [Setup](setup.md) | Installing the provider, choosing Shazam or ACRCloud, and which sources it follows. |
+| [How it works](how-it-works.md) | When it sends a sample, what it shows, what it sends where, and the reasons. |
+| [Troubleshooting](troubleshooting.md) | Nothing shows, the wrong song shows, rate limits, refused credentials. |
+| [Development](development.md) | Running, testing and releasing the provider. |
