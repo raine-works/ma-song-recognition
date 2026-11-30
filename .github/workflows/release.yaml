@@ -1,0 +1,50 @@
+# Publishes the GitHub release v<version> when the provider's manifest version changes on master, as merging the
+# release pull request (release-pr.yml) does. Runs only after CI passes on that push, and only for a tag that doesn't
+# exist yet, so a push that doesn't change the version releases nothing. The community catalog picks the release up;
+# Claude then writes its note (release.yml, started here).
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # to create the release, and to start the Release note workflow
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Create the release of a new manifest version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          version=$(jq -r .version song_recognition/manifest.json)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error file=song_recognition/manifest.json::Its version, $version, isn't major.minor.patch"
+            exit 1
+          fi
+          tag="v${version}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; nothing to do."
+            exit 0
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$tag" --generate-notes
+          # a release made with this token starts no workflow by itself; a dispatch does
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref master -f tag="$tag"

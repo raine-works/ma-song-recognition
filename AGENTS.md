@@ -68,3 +68,7 @@ provider sends where.
   that go through the server, compare its classes by name, not with `isinstance`.
 - The server pin is the `music-assistant` line in `pyproject.toml`; change it only when asked,
   with `scripts/server_pin.py`.
+- **A release is merging the release pull request** (`Release v<version>`, kept open by `release-pr.yml`), which sets
+  `"version"` in `song_recognition/manifest.json`; `release.yaml` then publishes `v<version>` once CI passes. Never
+  set the version or make a release by hand. A pull request title starting `feat:` makes a minor release, `<type>!:`
+  a major one ([Development](docs/development.md#release)).
