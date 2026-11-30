@@ -42,7 +42,7 @@ jobs:
   # channel and loading the provider in the server image of that channel
   catalog:
     name: Catalog checks
-    uses: music-assistant/community-catalog/.github/workflows/check-provider.yml@main
+    uses: music-assistant/community-catalog/.github/workflows/check-provider.yml@220b9ed199b8c9305c9ecd62c09dc9c421125087 # main, 2026-11-30
     with:
       folder: song_recognition
       channel: nightly

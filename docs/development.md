@@ -70,7 +70,10 @@ transparent again, as Quick Look fills them white.
 The server version the provider is developed against is the `music-assistant` line in `pyproject.toml`: a release tag
 or a commit of the server after the `@`. Move it with `uv run python scripts/server_pin.py <version>` and `uv lock`,
 in a pull request of its own; the script also copies the requirements of the server's Sendspin provider, which the
-server starts at every boot.
+server starts at every boot. The workflow **Server pin** does the same for each new nightly and beta of the server
+(or by hand, under Actions): once the type check and the tests pass on the new release, it opens the move as the pull
+request `Develop against server <version>`, as the docs-sync app. A newer release replaces one still waiting. A move
+that fails opens an issue instead, which the next move that passes closes.
 
 ## Release
 
