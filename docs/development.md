@@ -5,14 +5,16 @@ The repository was made from Music Assistant's
 
 ## Set up
 
-With [uv](https://docs.astral.sh/uv/) and ffmpeg 8 or newer on macOS or Linux:
+Open the repository in VS Code with the Dev Containers extension and choose **Reopen in Container**; the first build
+downloads the server and takes a few minutes.
+
+Without the container, on macOS or Linux, install [uv](https://docs.astral.sh/uv/) 0.13.8 (the version
+`required-version` in `pyproject.toml` asks for, and the one in the container) and ffmpeg 8 or newer, then:
 
 ```sh
 uv sync
 uv run pre-commit install
 ```
-
-Or open the repository in VS Code and choose **Reopen in Container**.
 
 ## Run
 
@@ -21,9 +23,11 @@ scripts/run.sh
 ```
 
 starts a Music Assistant server in dev mode that loads the provider from this repository, with its data in `.data/`
-(delete it to start over). Open <http://localhost:8095>, create the first user and add the provider. To try it with a
-real source, add the Sendspin source provider and pair a device, or point a player at a line-in. Restart the server
-after a change to the code.
+(delete it to start over). In VS Code, the task **Run Music Assistant** or F5 does the same. Open
+<http://localhost:8095>, create the first user and add the provider. To try it with a real source, add the Sendspin
+source provider and pair a device, or point a player at a line-in; speakers in your network usually can't reach a
+server inside the container. When the provider fails to start, its entry in the settings shows the error. Restart the
+server after a change to the code.
 
 ## Test
 
@@ -35,6 +39,11 @@ uv run mypy
 uv run codespell
 ```
 
+Lint, type check and spelling also run on every commit once `uv run pre-commit install` has run (the container does
+that). CI runs all of it, and the checks the community catalog runs on every release; a check that fails says what's
+wrong, and [What a provider needs](https://github.com/music-assistant/community-catalog/blob/main/MAINTAINING.md#what-a-provider-needs)
+lists the exact limits.
+
 | Tests | What they cover |
 | --- | --- |
 | `tests/test_audio.py` | PCM formats to mono, resampling, loudness, the WAV sample. |
@@ -43,8 +52,11 @@ uv run codespell
 | `tests/test_provider.py` | The provider in a real server: what it reports, rate limits, refused credentials, settings. |
 | `tests/test_files.py` | The manifest, the texts and the icon, as the community catalog checks them. |
 
-No test talks to Shazam or ACRCloud. To check a change against the real Shazam, fingerprint a few seconds of a
-song with `ShazamService` from a script; keep it to a few requests, as Shazam answers a quick burst with HTTP 429.
+`tests/test_provider.py` uses the server's `mass` fixture (`pytest_plugins = ["music_assistant.testing"]` in
+`tests/conftest.py`): a started server that loads this repository, announces nothing on the network and listens only
+on the local machine. No test talks to Shazam or ACRCloud. To check a change against the real Shazam, fingerprint a
+few seconds of a song with `ShazamService` from a script; keep it to a few requests, as Shazam answers a quick burst
+with HTTP 429.
 
 ## Logo
 
@@ -55,11 +67,24 @@ transparent again, as Quick Look fills them white.
 
 ## Server version
 
-The server version the provider is developed against is the `music-assistant` line in `pyproject.toml`. Move it with
-`uv run python scripts/server_pin.py <version>` and `uv lock`, in a pull request of its own.
+The server version the provider is developed against is the `music-assistant` line in `pyproject.toml`: a release tag
+or a commit of the server after the `@`. Move it with `uv run python scripts/server_pin.py <version>` and `uv lock`,
+in a pull request of its own; the script also copies the requirements of the server's Sendspin provider, which the
+server starts at every boot.
 
 ## Release
 
-A GitHub release whose tag is the version (`v1.2.0`), not a pre-release, is a release: the community catalog checks
-each one and offers it to servers. The first release is submitted to the catalog once, with its
-[Submit a provider](https://github.com/music-assistant/community-catalog/issues/new?template=submit-provider.yml) form.
+A release is a GitHub release, not a pre-release, whose tag is the version, such as `v1.2.0`. The workflow
+**Release note** under Actions has Claude write its note, for the administrators who install the provider, and puts
+it on the release.
+
+To be listed, the provider is submitted once with the form
+[Submit a provider](https://github.com/music-assistant/community-catalog/issues/new?template=submit-provider.yml): it
+needs a public repository with an open source licence and a release that passes the checks. The result of the checks
+appears as a comment on the issue, and a registry maintainer then decides once about what the provider does (the
+[registry's README](https://github.com/music-assistant/community-catalog#admission) has the details).
+
+After that, the registry looks for new releases once a night and offers each version to the channels it passes on:
+nightly, beta, and one per stable version such as stable 2.11. When a release fails, or a version stops loading on a
+channel, it opens an issue on its own repository with the reason, and closes it by itself when a later release passes
+([What the nightly test reports](https://developers.music-assistant.io/building-a-provider/#what-the-nightly-test-reports)).
