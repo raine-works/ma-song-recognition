@@ -1,11 +1,21 @@
-# AGENTS.md
+# Agent guidance for ma-song-recognition
+
+## Raineworks base rules
+
+This repository follows Raineworks' base rules, in [`.raineworks/base.md`](.raineworks/base.md): read them before
+changing anything. They're a copy of `base.md` in `raine-works/agents`, kept current by its sync: change them there,
+not here. Where this file is more specific, it wins.
+
+@.raineworks/base.md
+
+## This repository
 
 This repository is a community provider for Music Assistant, an async Python server that plays
 music from streaming services and libraries on the user's own speakers. Servers install it from the
 community catalog; the README links the rules of the catalog and says how to develop, test and
 release.
 
-## Never write code that
+### Never write code that
 
 - gets around an account, a subscription tier, a region or a service's limit of streams, or gets
   around copy protection to give more than the service's own app gives the user's account
@@ -25,7 +35,7 @@ release.
 The [community catalog rules](https://github.com/music-assistant/.github/blob/main/COMMUNITY_CATALOG_RULES.md)
 have the full text.
 
-## How to work here
+### How to work here
 
 - `uv run pytest`, `uv run ruff check .`, `uv run ruff format .`, `uv run mypy` and
   `uv run codespell` must pass.
