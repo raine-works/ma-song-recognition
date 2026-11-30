@@ -1,0 +1,31 @@
+{
+  "config_entries": {
+    "service": {
+      "label": "Recognition service",
+      "description": "Where the audio samples are sent. Shazam is free and needs no account, but it is used through the unofficial API of its app, which can stop working without notice. ACRCloud is an official service that needs a project of your own, with a free trial.",
+      "options": {
+        "shazam": "Shazam",
+        "acrcloud": "ACRCloud"
+      }
+    },
+    "acrcloud_host": {
+      "label": "ACRCloud host",
+      "description": "The host of your ACRCloud audio recognition project, as its console shows it, such as identify-eu-west-1.acrcloud.com."
+    },
+    "acrcloud_access_key": {
+      "label": "ACRCloud access key",
+      "description": "The access key of your ACRCloud project."
+    },
+    "acrcloud_access_secret": {
+      "label": "ACRCloud access secret",
+      "description": "The access secret of your ACRCloud project."
+    }
+  },
+  "errors": {
+    "acrcloud_credentials_missing": "ACRCloud needs the host, access key and access secret of your project. Enter them in the settings, or choose Shazam."
+  },
+  "manifest": {
+    "name": "Song Recognition",
+    "description": "Names the song playing on a live input without metadata, such as a turntable: every so often it sends a 10-second audio sample of the input to Shazam or your own ACRCloud project and shows the title, artist and album it names, with cover art from Shazam or, for ACRCloud, from a search of your own music providers."
+  }
+}
