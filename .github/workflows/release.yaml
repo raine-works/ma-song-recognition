@@ -1,7 +1,8 @@
 # Publishes the GitHub release v<version> when the provider's manifest version changes on master, as merging the
 # release pull request (release-pr.yml) does. Runs only after CI passes on that push, and only for a tag that doesn't
-# exist yet, so a push that doesn't change the version releases nothing. The community catalog picks the release up;
-# Claude then writes its note (release.yml, started here).
+# exist yet, so a push that doesn't change the version releases nothing. The community catalog picks the release up.
+# It's published as the docs-sync app: a release made with the workflow's own token starts no workflow, and Release
+# note (release.yml), which it starts, has Claude write the note only for a person or an allowed app.
 name: Release
 
 on:
@@ -21,18 +22,24 @@ jobs:
       github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # the release is made with the docs-sync app's token, not this one
     permissions:
-      # to create the release, and to start the Release note workflow
-      contents: write
-      actions: write
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
+      - name: Use the docs-sync app
+        id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.DOCS_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_SYNC_APP_PRIVATE_KEY }}
+          permission-contents: write
       - name: Create the release of a new manifest version
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           version=$(jq -r .version song_recognition/manifest.json)
@@ -46,5 +53,3 @@ jobs:
             exit 0
           fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "$tag" --generate-notes
-          # a release made with this token starts no workflow by itself; a dispatch does
-          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref master -f tag="$tag"
