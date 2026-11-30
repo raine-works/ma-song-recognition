@@ -77,9 +77,19 @@ that fails opens an issue instead, which the next move that passes closes.
 
 ## Release
 
-A release is a GitHub release, not a pre-release, whose tag is the version, such as `v1.2.0`. The workflow
-**Release note** under Actions has Claude write its note, for the administrators who install the provider, and puts
-it on the release.
+A release is a GitHub release, not a pre-release, whose tag is the version, such as `v1.2.0`, and it's made by CI,
+never by hand:
+
+1. On every push to `master`, **Release pull request** (`release-pr.yml`, Raineworks' shared workflow) keeps one pull
+   request, `Release v<version>`, open with the next version written into `"version"` of
+   `song_recognition/manifest.json` (Music Assistant ignores the key; it's there for the release). The version moves
+   by what was merged since the last release that changed `song_recognition/` (tests aside): major for a breaking
+   change (a title like `feat!: …`), minor for a `feat: …`, patch for anything else.
+2. **Merging that pull request is the release.** Once CI passes on it, **Release** (`release.yaml`) publishes the
+   GitHub release `v<version>`, and starts **Release note** (`release.yml`), which has Claude write the release's
+   note for the administrators who install the provider and puts it on the release.
+
+A push that doesn't change the version releases nothing.
 
 To be listed, the provider is submitted once with the form
 [Submit a provider](https://github.com/music-assistant/community-catalog/issues/new?template=submit-provider.yml): it

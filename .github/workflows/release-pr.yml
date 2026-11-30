@@ -1,0 +1,26 @@
+# Keeps one pull request open with the next release (`Release v<version>`), its version worked out from what's been
+# merged since the last: merging it is the release, published by the repository's own release workflow. The workflow
+# is Raineworks', in raine-works/agents (.github/workflows/release-pr.yml): this file only calls it, and comes from the
+# raineworks-base skill's templates/workflows/release-pr.yml. Change the workflow there, for every repository at once;
+# here, only its inputs (with:). The Base rules check moves the pin when the shared workflows change.
+name: Release pull request
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-pr:
+    name: Release pull request
+    uses: raine-works/agents/.github/workflows/release-pr.yml@8e62f631b1cc1498dde44273e2f7f7ea10abcfec # raine-works/agents master
+    secrets: inherit
+    with:
+      # the provider's manifest carries the version (the server ignores the key), and the provider's folder ships
+      version-files: |
+        song_recognition/manifest.json
+      paths: ^song_recognition/
+      name: Song Recognition for Music Assistant
