@@ -21,6 +21,11 @@ jobs:
     name: Code review
     uses: raine-works/agents/.github/workflows/code-review.yml@8e62f631b1cc1498dde44273e2f7f7ea10abcfec # raine-works/agents master
     secrets: inherit
-    # with:
-    #   focus: |
-    #     - what matters most to review in this repository, most important first
+    with:
+      focus: |
+        - the community catalog rules in AGENTS.md: audio only to the service the user chose, a throttler in front
+          of every request, no requests while a service asks to wait, nothing written to disk or the provider folder
+        - the manifest's description still says what the provider sends where
+        - nothing blocks the event loop; process_pcm_chunk returns at once
+        - user-facing texts and errors in strings.json, with translation keys
+        - manifest requirements pinned, and matched in pyproject.toml's dev group

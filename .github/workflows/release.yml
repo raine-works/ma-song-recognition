@@ -1,0 +1,35 @@
+# Has Claude write a release's note, by hand (Actions → Release note → Run workflow). If the repository keeps its
+# notes in a folder (notes-dir), it's the next release's, opened as the pull request `Release note <version>`. If it
+# doesn't, it's written for a tag (the newest, or the one given) and put on that tag's GitHub release. The workflow
+# is Raineworks', in raine-works/agents (.github/workflows/release-note.yml): this file only calls it, and comes from the
+# raineworks-base skill's templates/workflows/release.yml. Change the workflow there, for every repository at once; here,
+# only its inputs (with:). The Base rules check moves the pin when the shared workflows change.
+name: Release note
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Without a notes folder, the tag whose release gets the note (the newest, if empty).
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+jobs:
+  release-note:
+    name: Release note
+    uses: raine-works/agents/.github/workflows/release-note.yml@8e62f631b1cc1498dde44273e2f7f7ea10abcfec # raine-works/agents master
+    secrets: inherit
+    with:
+      # The project's name, as the note's readers know it.
+      name: Song Recognition for Music Assistant
+      tag: ${{ inputs.tag }}
+      # no notes folder: the note goes on the tag's GitHub release, which the community catalog shows
+      guide: >-
+        The notes are read by Music Assistant administrators who install the provider from the community catalog:
+        say what changed for them (what it recognises, its settings, how often it sends samples, what it sends
+        where), not how the code changed. Always mention a change to what is sent to Shazam or ACRCloud.
