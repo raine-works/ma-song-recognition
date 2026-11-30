@@ -46,6 +46,13 @@ uv run codespell
 No test talks to Shazam or ACRCloud. To check a change against the real Shazam, fingerprint a few seconds of a
 song with `ShazamService` from a script; keep it to a few requests, as Shazam answers a quick burst with HTTP 429.
 
+## Logo
+
+`assets/logo.svg` is the logo, and `song_recognition/icon.svg` is the same drawing as the provider's icon (the
+community catalog takes at most 5 KB). `assets/logo.png` (512×512, for the README and raineworks.com) is rendered from
+the SVG; on macOS, `qlmanage -t -s 1024 -o <dir> assets/logo.svg` renders it, and its corners then need to be made
+transparent again, as Quick Look fills them white.
+
 ## Server version
 
 The server version the provider is developed against is the `music-assistant` line in `pyproject.toml`. Move it with
