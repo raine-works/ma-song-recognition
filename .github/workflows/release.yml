@@ -7,6 +7,10 @@
 name: Release note
 
 on:
+  # release.yaml publishes each release as the docs-sync app, which starts this; Claude's action runs only for a
+  # person or an allowed app, not for the github-actions bot
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       tag:
@@ -27,7 +31,7 @@ jobs:
     with:
       # The project's name, as the note's readers know it.
       name: Song Recognition for Music Assistant
-      tag: ${{ inputs.tag }}
+      tag: ${{ inputs.tag || github.event.release.tag_name }}
       # no notes folder: the note goes on the tag's GitHub release, which the community catalog shows
       guide: >-
         The notes are read by Music Assistant administrators who install the provider from the community catalog:
