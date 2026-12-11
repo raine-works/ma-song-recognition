@@ -48,15 +48,15 @@ lists the exact limits.
 | --- | --- |
 | `tests/test_audio.py` | PCM formats to mono, resampling, loudness, the WAV sample. |
 | `tests/test_schedule.py` | When attempts start: the first one, gaps, known and unknown lengths, backoff, failures. |
-| `tests/test_services.py` | The requests to Shazam and ACRCloud, the reading of their answers and their errors, against a fake HTTP session. |
+| `tests/test_services.py` | The requests to Shazam, ACRCloud and AudD, the reading of their answers and their errors, against a fake HTTP session. |
 | `tests/test_provider.py` | The provider in a real server: what it reports, rate limits, refused credentials, settings. |
 | `tests/test_files.py` | The manifest, the texts and the icon, as the community catalog checks them. |
 
 `tests/test_provider.py` uses the server's `mass` fixture (`pytest_plugins = ["music_assistant.testing"]` in
 `tests/conftest.py`): a started server that loads this repository, announces nothing on the network and listens only
-on the local machine. No test talks to Shazam or ACRCloud. To check a change against the real Shazam, fingerprint a
-few seconds of a song with `ShazamService` from a script; keep it to a few requests, as Shazam answers a quick burst
-with HTTP 429.
+on the local machine. No test talks to Shazam, ACRCloud or AudD. To check a change against the real Shazam,
+fingerprint a few seconds of a song with `ShazamService` from a script; keep it to a few requests, as Shazam answers a
+quick burst with HTTP 429.
 
 ## Logo
 

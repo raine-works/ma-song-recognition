@@ -10,12 +10,13 @@ Marketplace, install **Song Recognition** from it, and add the provider. The ser
 
 | Setting | What it does |
 | --- | --- |
-| **Recognition service** | Where the samples go: **Shazam** (the default) or **ACRCloud**. |
+| **Recognition service** | Where the samples go: **Shazam** (the default), **ACRCloud** or **AudD**. |
 | **ACRCloud host** | The host of your ACRCloud project, such as `identify-eu-west-1.acrcloud.com`. A full URL works too. |
 | **ACRCloud access key** | The access key of the project. |
 | **ACRCloud access secret** | The access secret of the project, stored encrypted. |
+| **AudD API token** | The API token of your AudD account, stored encrypted. |
 
-The ACRCloud settings show only when ACRCloud is chosen.
+The ACRCloud settings show only when ACRCloud is chosen, and the AudD one only when AudD is.
 
 ### Shazam
 
@@ -36,6 +37,21 @@ missing. A key or secret ACRCloud refuses turns recognition off until the settin
 
 ACRCloud returns no cover art, so for its matches the provider looks the song up in your own music providers (the
 ones you've added to Music Assistant) and shows the cover and a link to the track when it finds one.
+
+### AudD
+
+An official service with a free trial and paid plans.
+
+1. Create an account at [AudD](https://audd.io) and copy the API token from its
+   [dashboard](https://dashboard.audd.io).
+2. Paste the token into the provider's settings.
+
+With AudD chosen and no token, the provider doesn't start: its entry in the settings says what's missing. A token AudD
+refuses turns recognition off until the settings change; the log says so.
+
+AudD returns the cover art and the length of a song it finds on Apple Music or Spotify. For a song on neither, the
+provider looks the cover up in your own music providers, as it does for ACRCloud, and checks the source again a minute
+later, as it does with Shazam.
 
 ## Which sources it follows
 

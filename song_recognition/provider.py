@@ -27,14 +27,22 @@ from .constants import (
     CONF_ACRCLOUD_ACCESS_KEY,
     CONF_ACRCLOUD_ACCESS_SECRET,
     CONF_ACRCLOUD_HOST,
+    CONF_AUDD_API_TOKEN,
     CONF_SERVICE,
     SAMPLE_SECONDS,
     SERVICE_ACRCLOUD,
+    SERVICE_AUDD,
     SERVICE_SHAZAM,
     SILENCE_DBFS,
 )
 from .schedule import RecognitionSchedule
-from .services import AcrCloudService, Recognition, RecognitionService, ShazamService
+from .services import (
+    AcrCloudService,
+    AudDService,
+    Recognition,
+    RecognitionService,
+    ShazamService,
+)
 
 if TYPE_CHECKING:
     from music_assistant_models.config_entries import ProviderConfig
@@ -91,7 +99,8 @@ class SongRecognitionProvider(AudioAnalysisProvider):
         """
         Set up the chosen recognition service.
 
-        :raises SetupFailedError: When ACRCloud is chosen without its credentials.
+        :raises SetupFailedError: When ACRCloud is chosen without its credentials, or AudD
+            without its API token.
         """
         self._service = self._create_service()
 
@@ -106,6 +115,7 @@ class SongRecognitionProvider(AudioAnalysisProvider):
                 options=[
                     ConfigValueOption(value=SERVICE_SHAZAM),
                     ConfigValueOption(value=SERVICE_ACRCLOUD),
+                    ConfigValueOption(value=SERVICE_AUDD),
                 ],
             ),
             ConfigEntry(
@@ -131,6 +141,14 @@ class SongRecognitionProvider(AudioAnalysisProvider):
                 required=False,
                 depends_on=CONF_SERVICE,
                 depends_on_value=SERVICE_ACRCLOUD,
+            ),
+            ConfigEntry(
+                key=CONF_AUDD_API_TOKEN,
+                type=ConfigEntryType.SECURE_STRING,
+                default_value=None,
+                required=False,
+                depends_on=CONF_SERVICE,
+                depends_on_value=SERVICE_AUDD,
             ),
         )
 
@@ -342,9 +360,13 @@ class SongRecognitionProvider(AudioAnalysisProvider):
         """
         Return the recognition service the settings choose.
 
-        :raises SetupFailedError: When ACRCloud is chosen without its credentials.
+        :raises SetupFailedError: When ACRCloud is chosen without its credentials, or AudD
+            without its API token.
         """
-        if self.config.get_value(CONF_SERVICE) != SERVICE_ACRCLOUD:
+        service = self.config.get_value(CONF_SERVICE)
+        if service == SERVICE_AUDD:
+            return self._create_audd_service()
+        if service != SERVICE_ACRCLOUD:
             return ShazamService(self.mass.http_session)
         host = self.config.get_value(CONF_ACRCLOUD_HOST)
         access_key = self.config.get_value(CONF_ACRCLOUD_ACCESS_KEY)
@@ -364,3 +386,19 @@ class SongRecognitionProvider(AudioAnalysisProvider):
                 translation_owner=self.translation_owner,
             )
         return AcrCloudService(self.mass.http_session, host, access_key.strip(), access_secret)
+
+    def _create_audd_service(self) -> AudDService:
+        """
+        Return AudD with the API token of the settings.
+
+        :raises SetupFailedError: When the settings hold no API token.
+        """
+        api_token = self.config.get_value(CONF_AUDD_API_TOKEN)
+        if not (isinstance(api_token, str) and api_token.strip()):
+            msg = "AudD needs the API token of your account"
+            raise SetupFailedError(
+                msg,
+                translation_key="audd_api_token_missing",
+                translation_owner=self.translation_owner,
+            )
+        return AudDService(self.mass.http_session, api_token.strip())
