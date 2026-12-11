@@ -52,7 +52,9 @@ one a minute with Shazam.
   a song on neither, so the provider looks the song up in the user's own music providers once per song
   (`get_track_by_name`), and shows that track's cover and links to it.
 - **Elapsed time**: where the sample ended in the song, plus the time the request took. Shazam and AudD report where
-  the sample starts in the song, so 10 seconds are added. ACRCloud reports where it ends.
+  the sample starts in the song, so 10 seconds are added. ACRCloud reports where it ends. AudD at times reports a
+  moment later in the sample instead; the elapsed time is then up to 10 seconds ahead, and the check after the
+  song's expected end can come that much early and find the same song once more.
 - **Duration**: ACRCloud's, or the one AudD finds on Apple Music or Spotify. Shazam gives none.
 
 A song recognised again is reported again, which corrects the elapsed time, but isn't looked up again. The provider

@@ -432,7 +432,8 @@ def parse_audd_answer(answer: dict[str, Any]) -> Recognition | None:
         artist=str(song["artist"]) if song.get("artist") else None,
         album=str(song["album"]) if song.get("album") else None,
         image_url=_apple_music_artwork(apple_music) or _spotify_artwork(spotify),
-        # the timecode is where the sample starts in the song
+        # the timecode is where the sample starts in the song; at times AudD gives a moment
+        # later in the sample instead, and the position is then up to its length ahead
         position=started_at + SAMPLE_SECONDS if started_at is not None else None,
         duration=duration_ms / 1000
         if isinstance(duration_ms, int | float) and duration_ms
