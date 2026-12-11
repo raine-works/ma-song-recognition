@@ -20,10 +20,12 @@ from music_assistant_models.errors import (
 from song_recognition.constants import QUOTA_COOLDOWN_SECONDS, SAMPLE_SECONDS
 from song_recognition.services import (
     AcrCloudService,
+    AudDService,
     Recognition,
     ShazamService,
     normalize_host,
     parse_acrcloud_answer,
+    parse_audd_answer,
     parse_shazam_answer,
 )
 
@@ -61,6 +63,33 @@ ACRCLOUD_ANSWER: dict[str, Any] = {
                 "score": 100,
             }
         ]
+    },
+}
+
+# as AudD answers when asked to look the song up on Apple Music and Spotify, shortened
+AUDD_ANSWER: dict[str, Any] = {
+    "status": "success",
+    "result": {
+        "artist": "Tears For Fears",
+        "title": "Everybody Wants To Rule The World",
+        "album": "Songs From The Big Chair",
+        "release_date": "2014-11-10",
+        "label": "UMC (Universal Music Catalogue)",
+        "timecode": "00:56",
+        "song_link": "https://lis.tn/NbkVb",
+        "apple_music": {
+            "artwork": {"width": 1500, "height": 1500, "url": "https://img/apple/{w}x{h}bb.jpg"},
+            "durationInMillis": 261013,
+        },
+        "spotify": {
+            "album": {
+                "images": [
+                    {"height": 640, "width": 640, "url": "https://img/spotify/640.jpg"},
+                    {"height": 300, "width": 300, "url": "https://img/spotify/300.jpg"},
+                ]
+            },
+            "duration_ms": 261022,
+        },
     },
 }
 
@@ -209,6 +238,131 @@ def test_acrcloud_quota_waits_an_hour() -> None:
     assert caught.value.backoff_time == QUOTA_COOLDOWN_SECONDS
 
 
+def test_parse_audd_match() -> None:
+    """An AudD match gives the song, Apple Music's cover and length, and where the sample ends."""
+    recognition = parse_audd_answer(AUDD_ANSWER)
+    assert recognition == Recognition(
+        title="Everybody Wants To Rule The World",
+        artist="Tears For Fears",
+        album="Songs From The Big Chair",
+        image_url="https://img/apple/1000x1000bb.jpg",
+        position=56.0 + SAMPLE_SECONDS,
+        duration=261.013,
+        identity="audd:https://lis.tn/NbkVb",
+    )
+    assert recognition.remaining == pytest.approx(195.013)
+
+
+def test_parse_audd_cover_and_length_from_spotify() -> None:
+    """A song that is not on Apple Music gets its cover and length from Spotify."""
+    song = {key: value for key, value in AUDD_ANSWER["result"].items() if key != "apple_music"}
+    recognition = parse_audd_answer({"status": "success", "result": song})
+    assert recognition is not None
+    assert recognition.image_url == "https://img/spotify/640.jpg"
+    assert recognition.duration == 261.022
+
+
+def test_parse_audd_small_cover_keeps_its_size() -> None:
+    """A cover smaller than the size asked for is taken at its own size."""
+    artwork = {"width": 600, "height": 500, "url": "https://img/apple/{w}x{h}bb.jpg"}
+    song = {"title": "Song", "apple_music": {"artwork": artwork}}
+    recognition = parse_audd_answer({"status": "success", "result": song})
+    assert recognition is not None
+    assert recognition.image_url == "https://img/apple/500x500bb.jpg"
+
+
+def test_parse_audd_song_on_neither() -> None:
+    """A song on neither has no cover or length; without a link it is keyed by artist and title."""
+    answer = {"status": "success", "result": {"title": "Untitled", "apple_music": None}}
+    recognition = parse_audd_answer(answer)
+    assert recognition == Recognition(title="Untitled")
+    assert recognition.key == "\nuntitled"
+
+
+@pytest.mark.parametrize(
+    ("timecode", "seconds"),
+    [
+        ("00:56", 56),
+        ("02:32", 152),
+        ("01:02:03", 3723),
+        ("", None),
+        ("soon", None),
+        ("-1:30", None),
+        ("1:2:3:4", None),
+        (None, None),
+        (56, None),
+    ],
+)
+def test_parse_audd_timecode(timecode: Any, seconds: int | None) -> None:
+    """The timecode, minutes and seconds with hours when needed, is where the sample starts."""
+    answer = {"status": "success", "result": {"title": "Song", "timecode": timecode}}
+    recognition = parse_audd_answer(answer)
+    assert recognition is not None
+    assert recognition.position == (None if seconds is None else seconds + SAMPLE_SECONDS)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"status": "success", "result": None},
+        {"status": "success"},
+        {"status": "success", "result": []},
+        {"status": "success", "result": {"artist": "Somebody"}},
+    ],
+)
+def test_parse_audd_no_match(answer: dict[str, Any]) -> None:
+    """A success without a titled result is no match."""
+    assert parse_audd_answer(answer) is None
+
+
+@pytest.mark.parametrize("answer", [{}, {"status": None}, {"result": AUDD_ANSWER["result"]}])
+def test_parse_audd_without_status(answer: dict[str, Any]) -> None:
+    """An answer that says neither success nor error is a failed request, to be tried again later."""
+    with pytest.raises(ResourceTemporarilyUnavailable):
+        parse_audd_answer(answer)
+
+
+@pytest.mark.parametrize(
+    ("code", "error"),
+    [
+        (900, LoginFailed),
+        (901, LoginFailed),
+        (903, LoginFailed),
+        (902, RateLimited),
+        (300, ResourceTemporarilyUnavailable),
+        (None, ResourceTemporarilyUnavailable),
+    ],
+)
+def test_parse_audd_errors(code: int | None, error: type[Exception]) -> None:
+    """A refused token, a used-up account and other errors each raise what the provider acts on."""
+    with pytest.raises(error):
+        parse_audd_answer({"status": "error", "error": {"error_code": code, "error_message": "x"}})
+
+
+def test_parse_audd_error_without_details() -> None:
+    """An error that says nothing more is a failed request, to be tried again later."""
+    with pytest.raises(ResourceTemporarilyUnavailable):
+        parse_audd_answer({"status": "error"})
+
+
+def test_parse_audd_error_with_a_result_is_not_a_song() -> None:
+    """An error is never read as a match, even when a result comes with it."""
+    answer = {
+        "status": "error",
+        "error": {"error_code": 903, "error_message": "disabled"},
+        "result": {"artist": "A notice", "title": "Not a song"},
+    }
+    with pytest.raises(LoginFailed):
+        parse_audd_answer(answer)
+
+
+def test_audd_limit_waits_an_hour() -> None:
+    """An account with no requests left is not asked again for an hour."""
+    with pytest.raises(RateLimited) as caught:
+        parse_audd_answer({"status": "error", "error": {"error_code": 902, "error_message": "x"}})
+    assert caught.value.backoff_time == QUOTA_COOLDOWN_SECONDS
+
+
 @pytest.mark.parametrize(
     "host",
     [
@@ -249,6 +403,21 @@ async def test_acrcloud_request() -> None:
     assert fields["sample_bytes"] == str(len(b"RIFFdata"))
     assert fields["sample"] == b"RIFFdata"
     assert fields["signature"] == service.sign(fields["timestamp"])
+
+
+async def test_audd_request() -> None:
+    """The sample goes to AudD as a multipart form, with the token and where to look the song up."""
+    session = _FakeSession(_FakeResponse(200, AUDD_ANSWER))
+    service = AudDService(session, "TOKEN")  # type: ignore[arg-type]
+    recognition = await service.recognize(b"RIFFdata")
+    assert recognition is not None
+    assert recognition.title == "Everybody Wants To Rule The World"
+    url, kwargs = session.requests[0]
+    assert url == "https://api.audd.io/"
+    form = kwargs["data"]
+    assert isinstance(form, aiohttp.FormData)
+    fields = {field[0]["name"]: field[2] for field in form._fields}
+    assert fields == {"api_token": "TOKEN", "return": "apple_music,spotify", "file": b"RIFFdata"}
 
 
 async def test_shazam_request() -> None:

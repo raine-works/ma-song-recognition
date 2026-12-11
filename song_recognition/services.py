@@ -61,6 +61,14 @@ ACRCLOUD_BAD_CREDENTIALS = frozenset({3001, 3014})
 ACRCLOUD_QUOTA_EXCEEDED = 3003
 ACRCLOUD_QPS_EXCEEDED = 3015
 
+AUDD_URL = "https://api.audd.io/"
+# where AudD looks a recognised song up, for its length and cover art
+AUDD_RETURN = "apple_music,spotify"
+AUDD_BAD_TOKEN = frozenset({900, 901, 903})
+AUDD_LIMIT_REACHED = 902
+# the cover art is asked for at this many pixels, or its own size when smaller
+AUDD_ARTWORK_PIXELS = 1000
+
 
 @dataclass(frozen=True)
 class Recognition:
@@ -239,6 +247,41 @@ class AcrCloudService(RecognitionService):
         return base64.b64encode(digest).decode()
 
 
+class AudDService(RecognitionService):
+    """AudD's music recognition API, with the user's own API token."""
+
+    name = "AudD"
+
+    def __init__(self, http_session: aiohttp.ClientSession, api_token: str) -> None:
+        """
+        Initialize the service.
+
+        :param http_session: The HTTP session of the server, for the requests to the service.
+        :param api_token: The API token of the user's AudD account.
+        """
+        super().__init__(http_session)
+        self._api_token = api_token
+
+    async def recognize(self, wav: bytes) -> Recognition | None:
+        """
+        Return the song in a sample, None when AudD found none.
+
+        :param wav: The sample: a mono 16-bit WAV file.
+        """
+        form = aiohttp.FormData()
+        form.add_field("api_token", self._api_token)
+        form.add_field("return", AUDD_RETURN)
+        form.add_field("file", wav, filename="sample.wav", content_type="audio/wav")
+        answer = await _request_json(
+            self._http_session.post(
+                AUDD_URL,
+                data=form,
+                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT_SECONDS),
+            )
+        )
+        return parse_audd_answer(answer)
+
+
 def normalize_host(host: str) -> str:
     """
     Return the host of an ACRCloud project as entered, without a scheme, path or spaces.
@@ -343,6 +386,112 @@ def parse_acrcloud_answer(answer: dict[str, Any]) -> Recognition | None:
         else None,
         identity=f"acrcloud:{song['acrid']}" if song.get("acrid") else None,
     )
+
+
+def parse_audd_answer(answer: dict[str, Any]) -> Recognition | None:
+    """
+    Return the song in an answer of AudD, None when it holds no match.
+
+    :param answer: The JSON answer of AudD's recognition endpoint.
+    :raises LoginFailed: When AudD refuses the API token.
+    :raises RateLimited: When the account has no requests left.
+    :raises ResourceTemporarilyUnavailable: For any other error AudD reports.
+    """
+    status = answer.get("status")
+    if status == "error":
+        # an error may carry a result with a notice in place of a song: it is never read
+        error = answer.get("error")
+        if not isinstance(error, dict):
+            error = {}
+        code = error.get("error_code")
+        message = str(error.get("error_message") or "unknown error")
+        if code in AUDD_BAD_TOKEN:
+            msg = f"AudD refused the API token: {message}"
+            raise LoginFailed(msg)
+        if code == AUDD_LIMIT_REACHED:
+            msg = f"AudD account is over its request limit: {message}"
+            raise RateLimited(msg, backoff_time=QUOTA_COOLDOWN_SECONDS)
+        msg = f"AudD error {code}: {message}"
+        raise ResourceTemporarilyUnavailable(msg)
+    if status != "success":
+        msg = "AudD answered without a status"
+        raise ResourceTemporarilyUnavailable(msg)
+    song = answer.get("result")
+    if not isinstance(song, dict) or not song.get("title"):
+        return None
+    apple_music = song.get("apple_music")
+    if not isinstance(apple_music, dict):
+        apple_music = {}
+    spotify = song.get("spotify")
+    if not isinstance(spotify, dict):
+        spotify = {}
+    duration_ms = apple_music.get("durationInMillis") or spotify.get("duration_ms")
+    started_at = _seconds_of_timecode(song.get("timecode"))
+    return Recognition(
+        title=str(song["title"]),
+        artist=str(song["artist"]) if song.get("artist") else None,
+        album=str(song["album"]) if song.get("album") else None,
+        image_url=_apple_music_artwork(apple_music) or _spotify_artwork(spotify),
+        # the timecode is where the sample starts in the song
+        position=started_at + SAMPLE_SECONDS if started_at is not None else None,
+        duration=duration_ms / 1000
+        if isinstance(duration_ms, int | float) and duration_ms
+        else None,
+        identity=f"audd:{song['song_link']}" if song.get("song_link") else None,
+    )
+
+
+def _seconds_of_timecode(timecode: Any) -> float | None:
+    """
+    Return a position AudD gives as MM:SS or HH:MM:SS in seconds, None when it is neither.
+
+    :param timecode: The timecode of a recognised song.
+    """
+    if not isinstance(timecode, str):
+        return None
+    parts = timecode.split(":")
+    if len(parts) not in (2, 3) or not all(part.isdecimal() for part in parts):
+        return None
+    seconds = 0
+    for part in parts:
+        seconds = seconds * 60 + int(part)
+    return float(seconds)
+
+
+def _apple_music_artwork(apple_music: dict[str, Any]) -> str | None:
+    """
+    Return the address of a song's cover art on Apple Music, None when the answer has none.
+
+    :param apple_music: What AudD found of the song on Apple Music.
+    """
+    artwork = apple_music.get("artwork")
+    if not isinstance(artwork, dict) or not artwork.get("url"):
+        return None
+    # Apple gives a template for any size, and the size of the original
+    original = [
+        artwork[side]
+        for side in ("width", "height")
+        if isinstance(artwork.get(side), int) and artwork[side] > 0
+    ]
+    pixels = str(min([AUDD_ARTWORK_PIXELS, *original]))
+    return str(artwork["url"]).replace("{w}", pixels).replace("{h}", pixels)
+
+
+def _spotify_artwork(spotify: dict[str, Any]) -> str | None:
+    """
+    Return the address of a song's cover art on Spotify, None when the answer has none.
+
+    :param spotify: What AudD found of the song on Spotify.
+    """
+    album = spotify.get("album")
+    images = album.get("images") if isinstance(album, dict) else None
+    if not isinstance(images, list):
+        return None
+    # the largest image comes first
+    for image in images:
+        if isinstance(image, dict) and image.get("url"):
+            return str(image["url"])
+    return None
 
 
 async def _request_json(request: Any) -> dict[str, Any]:
