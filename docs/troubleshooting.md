@@ -18,8 +18,9 @@ goes out, what the service answered.
 ## The wrong song shows, or the last one stays
 
 - After a side ends, the last song stays until the next one is recognised or the source stops.
-- A song recognised with Shazam is checked again every minute, so a new song can take up to a minute to show, sooner
-  when there's a gap between the tracks. Tracks that run into each other have no gap.
+- A song recognised with Shazam, or with AudD when it isn't on Apple Music or Spotify, is checked again every minute,
+  so a new song can take up to a minute to show, sooner when there's a gap between the tracks. Tracks that run into
+  each other have no gap.
 
 ## Rate limits
 
