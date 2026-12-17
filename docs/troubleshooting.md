@@ -12,7 +12,7 @@ goes out, what the service answered.
   −48 dBFS counts as quiet: raise the input's level.
 - **The service found nothing.** The log says `<service> found no song in the sample`. Rare pressings, live
   recordings, DJ mixes and classical music are matched less often; the provider keeps trying, less often each time.
-  ACRCloud's music database differs from Shazam's, so the other service may know the song.
+  The services' music databases differ, so another one may know the song.
 - **The source has metadata of its own.** The provider never replaces it.
 
 ## The wrong song shows, or the last one stays
@@ -23,17 +23,21 @@ goes out, what the service answered.
 
 ## Rate limits
 
-`Shazam refused the request, waiting 300s` (or ACRCloud) means the service asked to slow down: no source gets a
-request until the wait is over. With Shazam this happens when many attempts go out in a short time, for example from
-several servers on the same network. With ACRCloud, `over its quota` means the project's requests for the day or plan
-are used up: the provider waits an hour before trying again.
+`Shazam refused the request, waiting 300s` (or ACRCloud, or AudD) means the service asked to slow down: no source gets
+a request until the wait is over. With Shazam this happens when many attempts go out in a short time, for example
+from several servers on the same network. With ACRCloud, `over its quota` means the project's requests for the day or
+plan are used up: the provider waits an hour before trying again. With AudD, `over its request limit` means the
+account's requests are used up, and the provider waits an hour as well.
 
 ## Refused credentials
 
 `ACRCloud refused the access key or secret` turns recognition off until the settings change. Check the host, the key
 and the secret against the project in ACRCloud's console; the host must be the project's own.
 
+`AudD refused the API token` does the same. Check the token against the one on your
+[AudD dashboard](https://dashboard.audd.io).
+
 ## Shazam stops working altogether
 
 Shazam's app API isn't public and can change. If every attempt fails, check this repository's issues and releases
-for a fix, and switch to ACRCloud meanwhile.
+for a fix, and switch to ACRCloud or AudD meanwhile.

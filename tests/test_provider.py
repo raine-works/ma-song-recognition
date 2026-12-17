@@ -15,12 +15,19 @@ from song_recognition.constants import (
     CONF_ACRCLOUD_ACCESS_KEY,
     CONF_ACRCLOUD_ACCESS_SECRET,
     CONF_ACRCLOUD_HOST,
+    CONF_AUDD_API_TOKEN,
     CONF_SERVICE,
     SAMPLE_SECONDS,
     SERVICE_ACRCLOUD,
+    SERVICE_AUDD,
 )
 from song_recognition.provider import SongRecognitionProvider
-from song_recognition.services import AcrCloudService, Recognition, RecognitionService
+from song_recognition.services import (
+    AcrCloudService,
+    AudDService,
+    Recognition,
+    RecognitionService,
+)
 from tests import DOMAIN
 
 AUDIO_FORMAT = AudioFormat(
@@ -308,3 +315,28 @@ async def test_acrcloud_with_credentials_loads(mass: MusicAssistant) -> None:
     reloaded = await _reloaded(mass, provider)
     assert type(reloaded).__name__ == SongRecognitionProvider.__name__
     assert type(reloaded._service).__name__ == AcrCloudService.__name__  # noqa: SLF001
+
+
+async def test_audd_without_token_fails_to_load(mass: MusicAssistant) -> None:
+    """AudD chosen without its API token leaves the provider unloaded, saying why."""
+    provider = await _provider(mass)
+    await mass.config.save_provider_config(
+        DOMAIN, {CONF_SERVICE: SERVICE_AUDD}, instance_id=provider.instance_id
+    )
+    assert await _reloaded(mass, provider) is None
+    config = await mass.config.get_provider_config(provider.instance_id)
+    assert config.last_error is not None
+    assert config.last_error.translation_key == "audd_api_token_missing"
+
+
+async def test_audd_with_token_loads(mass: MusicAssistant) -> None:
+    """AudD with its API token loads with that service."""
+    provider = await _provider(mass)
+    await mass.config.save_provider_config(
+        DOMAIN,
+        {CONF_SERVICE: SERVICE_AUDD, CONF_AUDD_API_TOKEN: "token"},
+        instance_id=provider.instance_id,
+    )
+    reloaded = await _reloaded(mass, provider)
+    assert type(reloaded).__name__ == SongRecognitionProvider.__name__
+    assert type(reloaded._service).__name__ == AudDService.__name__  # noqa: SLF001

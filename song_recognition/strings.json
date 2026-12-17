@@ -2,10 +2,11 @@
   "config_entries": {
     "service": {
       "label": "Recognition service",
-      "description": "Where the audio samples are sent. Shazam is free and needs no account, but it is used through the unofficial API of its app, which can stop working without notice. ACRCloud is an official service that needs a project of your own, with a free trial.",
+      "description": "Where the audio samples are sent. Shazam is free and needs no account, but it is used through the unofficial API of its app, which can stop working without notice. ACRCloud is an official service that needs a project of your own, with a free trial. AudD is an official service that needs an API token of your own, with a free trial.",
       "options": {
         "shazam": "Shazam",
-        "acrcloud": "ACRCloud"
+        "acrcloud": "ACRCloud",
+        "audd": "AudD"
       }
     },
     "acrcloud_host": {
@@ -19,13 +20,18 @@
     "acrcloud_access_secret": {
       "label": "ACRCloud access secret",
       "description": "The access secret of your ACRCloud project."
+    },
+    "audd_api_token": {
+      "label": "AudD API token",
+      "description": "The API token of your AudD account, as its dashboard at dashboard.audd.io shows it."
     }
   },
   "errors": {
-    "acrcloud_credentials_missing": "ACRCloud needs the host, access key and access secret of your project. Enter them in the settings, or choose Shazam."
+    "acrcloud_credentials_missing": "ACRCloud needs the host, access key and access secret of your project. Enter them in the settings, or choose Shazam.",
+    "audd_api_token_missing": "AudD needs the API token of your account. Enter it in the settings, or choose Shazam."
   },
   "manifest": {
     "name": "Song Recognition",
-    "description": "Names the song playing on a live input without metadata, such as a turntable: every so often it sends a 10-second audio sample of the input to Shazam or your own ACRCloud project and shows the title, artist and album it names, with cover art from Shazam or, for ACRCloud, from a search of your own music providers."
+    "description": "Names the song playing on a live input without metadata, such as a turntable: every so often it sends a 10-second audio sample of the input to Shazam, your own ACRCloud project or your own AudD account and shows the title, artist and album it names, with cover art from Shazam or AudD or, for ACRCloud, from a search of your own music providers."
   }
 }

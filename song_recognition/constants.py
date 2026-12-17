@@ -8,9 +8,11 @@ CONF_SERVICE: Final = "service"
 CONF_ACRCLOUD_HOST: Final = "acrcloud_host"
 CONF_ACRCLOUD_ACCESS_KEY: Final = "acrcloud_access_key"
 CONF_ACRCLOUD_ACCESS_SECRET: Final = "acrcloud_access_secret"  # noqa: S105 - a settings key
+CONF_AUDD_API_TOKEN: Final = "audd_api_token"  # noqa: S105 - a settings key
 
 SERVICE_SHAZAM: Final = "shazam"
 SERVICE_ACRCLOUD: Final = "acrcloud"
+SERVICE_AUDD: Final = "audd"
 
 # the recognition services work on mono audio at this rate, and a sample this long
 SAMPLE_RATE: Final = 16000

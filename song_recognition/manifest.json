@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "stage": "beta",
   "name": "Song Recognition",
-  "description": "Names the song playing on a live input without metadata, such as a turntable: every so often it sends a 10-second audio sample of the input to Shazam or your own ACRCloud project and shows the title, artist and album it names, with cover art from Shazam or, for ACRCloud, from a search of your own music providers.",
+  "description": "Names the song playing on a live input without metadata, such as a turntable: every so often it sends a 10-second audio sample of the input to Shazam, your own ACRCloud project or your own AudD account and shows the title, artist and album it names, with cover art from Shazam or AudD or, for ACRCloud, from a search of your own music providers.",
   "codeowners": ["@raine-works"],
   "provides": [],
   "requirements": ["shazamio-core==2.0.0"],
