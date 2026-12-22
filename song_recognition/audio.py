@@ -60,7 +60,8 @@ def to_mono(pcm_chunk: bytes, audio_format: AudioFormat) -> np.ndarray:
         raise ValueError(msg)
     channels = audio_format.channels
     frames = len(samples) // channels
-    return samples[: frames * channels].reshape(frames, channels).mean(axis=1)
+    mono: np.ndarray = samples[: frames * channels].reshape(frames, channels).mean(axis=1)
+    return mono
 
 
 def resample(samples: np.ndarray, sample_rate: int) -> np.ndarray:
