@@ -1,7 +1,7 @@
 {
   "type": "audio_analysis",
   "domain": "song_recognition",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "stage": "beta",
   "name": "Song Recognition",
   "description": "Names the song playing on a live input without metadata, such as a turntable: every so often it sends a 10-second audio sample of the input to Shazam, your own ACRCloud project or your own AudD account and shows the title, artist and album it names, with cover art from Shazam or AudD or, for ACRCloud, from a search of your own music providers.",
