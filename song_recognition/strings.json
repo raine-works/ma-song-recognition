@@ -32,6 +32,6 @@
   },
   "manifest": {
     "name": "Song Recognition",
-    "description": "Names the song playing on a live input without metadata, such as a turntable: every so often it sends a 10-second audio sample of the input to Shazam, your own ACRCloud project or your own AudD account and shows the title, artist and album it names, with cover art from Shazam or AudD or, for ACRCloud, from a search of your own music providers."
+    "description": "Names the song playing on a live input without metadata, such as a turntable: every so often it sends a 10-second audio sample of the input to Shazam, your own ACRCloud project or your own AudD account and shows the title, artist and album it names, with cover art from Shazam or AudD or, when the service gives none, from a search of your own music providers."
   }
 }

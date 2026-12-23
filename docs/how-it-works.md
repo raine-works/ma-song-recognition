@@ -48,9 +48,9 @@ one a minute with Shazam.
 ## What it shows
 
 - **Title, artist and album**, as the service names them.
-- **Cover art**: Shazam's own, or the one AudD finds on Apple Music or Spotify. ACRCloud has none, and AudD none for
-  a song on neither, so the provider looks the song up in the user's own music providers once per song
-  (`get_track_by_name`), and shows that track's cover and links to it.
+- **Cover art**: Shazam's own, or the one AudD finds on Apple Music or Spotify. ACRCloud has none, AudD none for
+  a song on neither, and Shazam may return none. The provider then looks the song up in the user's own music
+  providers once per song (`get_track_by_name`), and shows that track's cover and links to it.
 - **Elapsed time**: where the sample ended in the song, plus the time the request took. Shazam and AudD report where
   the sample starts in the song, so 10 seconds are added. ACRCloud reports where it ends. AudD at times reports a
   moment later in the sample instead; the elapsed time is then up to 10 seconds ahead, and the check after the
@@ -79,8 +79,8 @@ No request is retried: by the time a retry could go out, its sample is stale.
   computed from the audio, not the audio itself; ACRCloud and AudD get the audio. A request to Shazam or ACRCloud has
   the time and, for Shazam, the server's time zone. ACRCloud and AudD also get the key or token you entered, which is
   how they know the request is yours. No location or other data goes with it.
-- With ACRCloud, and with AudD for a song it has no cover for, the title, artist and album of a recognised song go to
-  a search of the user's own music providers, as a search in Music Assistant would.
+- With ACRCloud, and with Shazam or AudD for a song they have no cover for, the title, artist and album of a
+  recognised song go to a search of the user's own music providers, as a search in Music Assistant would.
 - Nothing is written to disk.
 
 ## Why it's built this way
