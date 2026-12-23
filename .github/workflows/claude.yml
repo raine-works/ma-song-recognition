@@ -24,7 +24,7 @@ permissions:
 jobs:
   claude:
     name: Claude
-    uses: raine-works/agents/.github/workflows/claude.yml@8e62f631b1cc1498dde44273e2f7f7ea10abcfec # raine-works/agents master
+    uses: raine-works/agents/.github/workflows/claude.yml@6294155c731d1fe27ad1f7f163fa350b1ddd6aa2 # raine-works/agents master
     with:
       # the repository's checks, run with uv
       allowed-commands: Bash(uv sync --locked),Bash(uv run pytest),Bash(uv run ruff check .),Bash(uv run ruff check --fix .),Bash(uv run ruff format .),Bash(uv run mypy),Bash(uv run codespell)
