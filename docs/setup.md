@@ -61,6 +61,7 @@ provider allows audio analysis:
 - The **Sendspin source** provider allows it for each device unless you turn it off in the device's settings, as the
   device can't say whether it's a turntable or something else. Turn it off for an input whose sound you don't want
   sent anywhere.
+- The **VBAN receiver** provider allows it too, unless you turn it off in the provider's settings.
 - Inputs that deliver a streaming service (AirPlay, Spotify Connect and the like) don't allow it: they bring their own
   metadata.
 

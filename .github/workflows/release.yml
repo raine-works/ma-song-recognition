@@ -36,4 +36,4 @@ jobs:
       guide: >-
         The notes are read by Music Assistant administrators who install the provider from the community catalog:
         say what changed for them (what it recognises, its settings, how often it sends samples, what it sends
-        where), not how the code changed. Always mention a change to what is sent to Shazam or ACRCloud.
+        where), not how the code changed. Always mention a change to what is sent to Shazam, ACRCloud or AudD.
