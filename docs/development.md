@@ -75,6 +75,11 @@ server starts at every boot. The workflow **Server pin** does the same for each 
 request `Develop against server <version>`, as the docs-sync app. A newer release replaces one still waiting. A move
 that fails opens an issue instead, which the next move that passes closes.
 
+`pyproject.toml` leaves orjson out of the lockfile (`exclude-dependencies`): it has known security holes and no fixed
+release. The server loads [meteorjson](https://github.com/trailofbits/meteorjson), a patched fork, wherever orjson is
+imported, and a test checks that it does. The fork is promised fixes until May 31, 2027; once orjson has a fixed release
+that the server uses, the exclusion can go.
+
 ## Release
 
 A release is a GitHub release, not a pre-release, whose tag is the version, such as `v1.2.0`, and it's made by CI,

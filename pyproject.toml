@@ -35,6 +35,9 @@ sendspin = [
 package = false
 # the uv of the dev container; setup-uv in CI installs this version too
 required-version = "==0.13.8"
+# orjson's memory safety holes (CVE-2026-120506, CVE-2026-111186 and others) have no fixed release. The server
+# already loads the patched fork, meteorjson, in its place (meteorjson-orjson), so nothing needs orjson itself
+exclude-dependencies = ["orjson"]
 
 [[tool.uv.index]]
 explicit = true
