@@ -1,5 +1,6 @@
 """Checks of the provider's files that need no server; the catalog refuses a release that fails them."""
 
+import importlib
 import json
 import re
 from pathlib import Path
@@ -106,6 +107,13 @@ def _keys(texts: Any, prefix: str = "") -> set[str]:
     if not isinstance(texts, dict):
         return {prefix}
     return {key for name, value in texts.items() for key in _keys(value, f"{prefix}{name}.")}
+
+
+def test_orjson_is_the_patched_fork() -> None:
+    """The server's JSON library is meteorjson: orjson itself has holes with no fixed release."""
+    assert importlib.import_module("orjson").__name__ == "meteorjson"
+    lock = (REPOSITORY / "uv.lock").read_text(encoding="utf-8")
+    assert 'name = "orjson"\nversion' not in lock
 
 
 def _read_json(path: Path) -> Any:
