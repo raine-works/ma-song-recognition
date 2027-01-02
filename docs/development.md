@@ -80,6 +80,10 @@ release. The server loads [meteorjson](https://github.com/trailofbits/meteorjson
 imported, and a test checks that it does. The fork is promised fixes until May 31, 2027; once orjson has a fixed release
 that the server uses, the exclusion can go.
 
+It also moves Pillow to 13.1.0 (`override-dependencies`), which fixes security holes in 13.0.0, the exact version the
+server asks for. This changes only the environment the tests run in: a server uses the Pillow it came with. Once the
+pinned server asks for 13.1.0 or newer, the override can go.
+
 ## Release
 
 A release is a GitHub release, not a pre-release, whose tag is the version, such as `v1.2.0`, and it's made by CI,
