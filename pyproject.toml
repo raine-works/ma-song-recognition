@@ -38,6 +38,9 @@ required-version = "==0.13.8"
 # orjson's memory safety holes (CVE-2026-120506, CVE-2026-111186 and others) have no fixed release. The server
 # already loads the patched fork, meteorjson, in its place (meteorjson-orjson), so nothing needs orjson itself
 exclude-dependencies = ["orjson"]
+# Pillow before 13.1.0 has security holes, one of them critical (GHSA-w37m-hjfq-wvq4); the server still asks for
+# exactly 13.0.0. Remove this once the pinned server asks for 13.1.0 or newer
+override-dependencies = ["pillow==13.1.0"]
 
 [[tool.uv.index]]
 explicit = true

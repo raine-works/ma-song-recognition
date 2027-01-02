@@ -116,6 +116,12 @@ def test_orjson_is_the_patched_fork() -> None:
     assert 'name = "orjson"\nversion' not in lock
 
 
+def test_pillow_has_its_security_fixes() -> None:
+    """Pillow is 13.1.0 or newer: 13.0.0, which the server asks for, has holes that 13.1.0 fixes."""
+    major, minor = importlib.import_module("PIL").__version__.split(".")[:2]
+    assert (int(major), int(minor)) >= (13, 1)
+
+
 def _read_json(path: Path) -> Any:
     """Return the content of a JSON file, refusing NaN, Infinity and a key that appears twice."""
 
